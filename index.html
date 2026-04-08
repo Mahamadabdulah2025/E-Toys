@@ -1,568 +1,127 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { 
-  ShoppingBag, Search, ChevronRight, Star, ShieldCheck, Truck, Menu, X, 
-  Trash2, Plus, Minus, LayoutDashboard, Package, CreditCard, Filter, 
-  CheckCircle2, ArrowRight, BookOpen, Heart, Baby, Zap, Brain, 
-  Settings, User, MapPin, Smartphone, ChevronLeft, LogIn, Lock, 
-  Sparkles, Gift, Smile, PlusCircle, BarChart3, Database, Tag,
-  ShoppingLine, Info, History, LogOut, ChevronDown, CheckCircle, AlertTriangle,
-  Clock, MapPinned, Wallet, Landmark, UserPlus, RefreshCw, Eye, ShieldAlert,
-  Dna, Award, Activity, ShieldEllipsis, Receipt, FileSearch, Scale
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eToys Enterprise | India</title>
+    <!-- 1. TAILWIND FOR STYLING -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. REACT & BABEL FOR LOGIC -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 3. LUCIDE ICONS -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes train-move {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100vw); }
+        }
+        .animate-train { animation: train-move 15s linear infinite; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans">
+    <div id="root"></div>
 
-// --- 1. ENTERPRISE CONSTANTS ---
-const CATEGORIES = [
-  "Action Figures", "Dolls & Plush", "Outdoor Toys", 
-  "Educational Toys", "Electronic Toys", "Toy Vehicles", "Games & Puzzles"
-];
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
 
-const ORDER_STATES = {
-  CREATED: 'Created',
-  CONFIRMED: 'Confirmed',
-  PACKED: 'Packed',
-  SHIPPED: 'In Transit',
-  DELIVERED: 'Delivered',
-  CANCELLED: 'Cancelled',
-  REFUNDED: 'Refunded'
-};
+        // --- ENTERPRISE COMPONENTS ---
+        const Badge = ({ children, variant = "default" }) => {
+            const styles = {
+                default: "bg-blue-100 text-blue-700",
+                success: "bg-green-100 text-green-700",
+                warning: "bg-yellow-100 text-yellow-700",
+                danger: "bg-red-100 text-red-700"
+            };
+            return <span className={`px-2 py-1 rounded-full text-xs font-bold ${styles[variant]}`}>{children}</span>;
+        };
 
-const SKILL_TAXONOMY = {
-  "Action Figures": "Social & Narrative Play",
-  "Dolls & Plush": "Emotional Intelligence",
-  "Outdoor Toys": "Physical Coordination",
-  "Educational Toys": "Logical Reasoning",
-  "Electronic Toys": "STEM Proficiency",
-  "Toy Vehicles": "Spatial Logic",
-  "Games & Puzzles": "Strategic Problem Solving"
-};
+        // --- MAIN APPLICATION ---
+        function EToysApp() {
+            const [view, setView] = useState('home');
+            const [cart, setCart] = useState([]);
+            const [user, setUser] = useState(null);
 
-const BRANDS = ["TitanToys", "CuddleCo", "SkyJump", "MindSparks", "RoboTech", "MachWheels", "LogicQuest"];
-
-// --- 2. CORE UTILITIES ---
-const formatINR = (num) => new Intl.NumberFormat('en-IN', { 
-  style: 'currency', 
-  currency: 'INR', 
-  maximumFractionDigits: 0 
-}).format(num);
-
-const generateCatalog = () => {
-  const catalog = [];
-  let idCounter = 1;
-  CATEGORIES.forEach((cat) => {
-    for (let i = 1; i <= 50; i++) {
-      const price = Math.floor(Math.random() * (5000 - 499) + 499);
-      catalog.push({
-        id: idCounter++,
-        name: `${BRANDS[i % BRANDS.length]} ${cat.slice(0, -1)} Elite Gen-${i}`,
-        category: cat,
-        price: price,
-        discount: Math.floor(Math.random() * 25),
-        sku: `SKU-${cat.substring(0,3).toUpperCase()}-${1000+i}`,
-        stock: Math.floor(Math.random() * 100),
-        brand: BRANDS[i % BRANDS.length],
-        rating: (3.8 + Math.random() * 1.2).toFixed(1),
-        image: `https://images.unsplash.com/photo-${1500000000000 + idCounter}?auto=format&fit=crop&q=60&w=800`,
-        skill: SKILL_TAXONOMY[cat],
-        safetyCert: ["BIS", "ASTM", "EN71"][i % 3],
-        isKillSwitched: false
-      });
-    }
-  });
-  return catalog;
-};
-
-// --- 3. UI ATOMS & HELPERS ---
-
-const Badge = ({ children, color = "blue" }) => {
-  const colors = {
-    blue: "bg-blue-50 text-blue-600 border-blue-100",
-    green: "bg-green-50 text-green-600 border-green-100",
-    red: "bg-red-50 text-red-600 border-red-100",
-    orange: "bg-orange-50 text-orange-600 border-orange-100",
-    yellow: "bg-yellow-50 text-yellow-700 border-yellow-200",
-    slate: "bg-slate-50 text-slate-600 border-slate-200"
-  };
-  return <span className={`text-[9px] font-black px-2 py-0.5 rounded-full border uppercase tracking-tighter ${colors[color] || colors.blue}`}>{children}</span>;
-};
-
-const SectionHeader = ({ title, subtitle }) => (
-  <div className="mb-10 text-center lg:text-left border-l-4 border-blue-600 pl-6">
-    <h2 className="text-4xl font-black text-slate-900 tracking-tighter">{title}</h2>
-    <p className="text-slate-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-1">{subtitle}</p>
-  </div>
-);
-
-const ToyTrainAnimation = () => (
-  <div className="absolute bottom-4 left-0 w-full overflow-hidden h-10 pointer-events-none opacity-40">
-    <div className="w-[200%] animate-marquee flex gap-2">
-      <div className="w-10 h-6 bg-blue-600 rounded-sm"></div>
-      <div className="w-8 h-4 bg-yellow-400 rounded-sm"></div>
-      <div className="w-8 h-4 bg-pink-500 rounded-sm"></div>
-      <div className="w-10 h-6 bg-blue-600 rounded-sm"></div>
-      <div className="w-8 h-4 bg-yellow-400 rounded-sm"></div>
-      <div className="w-8 h-4 bg-pink-500 rounded-sm"></div>
-    </div>
-    <style>{`
-      @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-      .animate-marquee { animation: marquee 20s linear infinite; }
-    `}</style>
-  </div>
-);
-
-// --- 4. ENTERPRISE COMPONENTS ---
-
-const IdentityRecovery = ({ onBack, showToast }) => {
-  const [step, setStep] = useState(1);
-  const [loading, setLoading] = useState(false);
-
-  const handleRecover = (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      if (step < 3) setStep(prev => prev + 1);
-      else onBack();
-      setLoading(false);
-      showToast(step === 2 ? "Identity Confirmed. Reset Password." : "Access Request Initiated.");
-    }, 1000);
-  };
-
-  return (
-    <div className="bg-white rounded-[3rem] border-4 border-blue-50 p-10 shadow-2xl animate-in slide-in-from-bottom-5">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-slate-900 text-white rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <RefreshCw className={loading ? "animate-spin" : ""} />
-        </div>
-        <h3 className="text-2xl font-black">Identity Recovery</h3>
-        <p className="text-xs text-slate-400 mt-2 font-bold uppercase tracking-widest">Enterprise Security Layer</p>
-      </div>
-
-      {step === 1 && (
-        <div className="space-y-3">
-          <button onClick={() => setStep(2)} className="w-full p-5 bg-slate-50 rounded-2xl flex items-center gap-4 hover:bg-blue-50 transition-all border-2 border-transparent hover:border-blue-100">
-            <Smartphone className="text-blue-600" />
-            <div className="text-left">
-              <p className="font-black text-xs">Mobile OTP</p>
-              <p className="text-[10px] text-slate-400">Verified Phone Required</p>
-            </div>
-          </button>
-          <button onClick={() => setStep(2)} className="w-full p-5 bg-slate-50 rounded-2xl flex items-center gap-4 hover:bg-blue-50 transition-all border-2 border-transparent hover:border-blue-100">
-            <Package className="text-blue-600" />
-            <div className="text-left">
-              <p className="font-black text-xs">Order ID Check</p>
-              <p className="text-[10px] text-slate-400">Verify via Last Purchase</p>
-            </div>
-          </button>
-        </div>
-      )}
-
-      {(step === 2 || step === 3) && (
-        <form onSubmit={handleRecover} className="space-y-4">
-          {step === 2 && (
-            <input name="verify_id" required placeholder="Verification Identifier" className="w-full p-5 bg-slate-50 rounded-2xl border-none font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100" />
-          )}
-          {step === 3 && (
-            <>
-              <input name="new_password" type="password" required placeholder="New Enterprise Password" className="w-full p-5 bg-slate-50 rounded-2xl border-none font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100" />
-              <input name="confirm_password" type="password" required placeholder="Confirm New Password" className="w-full p-5 bg-slate-50 rounded-2xl border-none font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100" />
-            </>
-          )}
-          <button type="submit" className="w-full py-5 bg-blue-600 text-white font-black rounded-3xl shadow-lg transition-all hover:bg-blue-700">
-            {step === 2 ? "VERIFY IDENTITY" : "RESET & SIGN IN"}
-          </button>
-        </form>
-      )}
-
-      <button onClick={onBack} className="w-full mt-8 text-[10px] font-black text-slate-300 uppercase hover:text-slate-900 tracking-widest transition-colors">Return to Vault</button>
-    </div>
-  );
-};
-
-// --- 5. MAIN APPLICATION ---
-export default function App() {
-  const [view, setView] = useState('home'); 
-  const [products, setProducts] = useState([]);
-  const [cart, setCart] = useState([]);
-  const [user, setUser] = useState(null);
-  const [orders, setOrders] = useState([]);
-  const [toast, setToast] = useState(null);
-  const [isChildMode, setIsChildMode] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [filters, setFilters] = useState({ category: 'All', sort: 'newest' });
-
-  // Init Data
-  useEffect(() => {
-    const DB_VER = 'etoys_ent_v1.0';
-    const saved = localStorage.getItem(DB_VER);
-    if (saved) {
-      setProducts(JSON.parse(saved));
-    } else {
-      const initial = generateCatalog();
-      setProducts(initial);
-      localStorage.setItem(DB_VER, JSON.stringify(initial));
-    }
-    const u = localStorage.getItem('ent_user'); if (u) setUser(JSON.parse(u));
-    const o = localStorage.getItem('ent_orders'); if (o) setOrders(JSON.parse(o));
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem('ent_orders', JSON.stringify(orders));
-  }, [orders]);
-
-  const showToast = (msg) => { 
-    setToast(msg); 
-    setTimeout(() => setToast(null), 3000); 
-  };
-
-  const addToCart = (p) => {
-    if (p.stock <= 0) return showToast("Inventory Depleted");
-    setCart(prev => {
-      const ex = prev.find(i => i.id === p.id);
-      if (ex) return prev.map(i => i.id === p.id ? {...i, qty: i.qty + 1} : i);
-      return [...prev, {...p, qty: 1}];
-    });
-    showToast(`${p.name} committed to cart.`);
-  };
-
-  const updateCartQty = (id, delta) => {
-    setCart(prev => prev.map(item => item.id === id ? { ...item, qty: Math.max(1, item.qty + delta) } : item));
-  };
-
-  const removeFromCart = (id) => setCart(prev => prev.filter(i => i.id !== id));
-
-  const cartMetrics = useMemo(() => {
-    const sub = cart.reduce((acc, i) => acc + (i.price * (1 - (i.discount || 0)/100) * i.qty), 0);
-    return { sub, gst: Math.round(sub * 0.18), total: Math.round(sub * 1.18) };
-  }, [cart]);
-
-  const filteredItems = useMemo(() => {
-    return products.filter(p => (filters.category === 'All' || p.category === filters.category) && !p.isKillSwitched);
-  }, [products, filters]);
-
-  const handleLoginSubmit = (e) => {
-    e.preventDefault();
-    const email = e.target.email.value;
-    const userData = { 
-      name: email.split('@')[0] || "Explorer", 
-      email: email, 
-      tier: "Platinum Elite", 
-      since: "2024" 
-    };
-    setUser(userData);
-    localStorage.setItem('ent_user', JSON.stringify(userData));
-    setView('home');
-    showToast(`Account Decrypted: ${userData.name}`);
-  };
-
-  // --- RENDERING HELPERS ---
-
-  const renderNav = () => (
-    <nav className="bg-white border-b-4 border-yellow-50 sticky top-0 z-50 backdrop-blur-md bg-white/90">
-      <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
-        <div onClick={() => setView('home')} className="flex items-center gap-3 cursor-pointer group">
-          <div className="bg-blue-600 p-2.5 rounded-[1.2rem] text-white shadow-xl group-hover:rotate-12 transition-transform"><Dna size={28} /></div>
-          <span className="text-2xl font-black tracking-tighter">eToys<span className="text-blue-600 font-black">.ENT</span></span>
-        </div>
-
-        <div className="hidden lg:flex items-center gap-8">
-           {CATEGORIES.slice(0, 5).map(c => (
-             <button key={c} onClick={() => {setFilters({...filters, category: c}); setView('shop'); window.scrollTo(0,0);}} className={`text-[10px] font-black uppercase tracking-widest transition-all ${filters.category === c ? 'text-blue-600' : 'text-slate-400 hover:text-blue-600'}`}>{c}</button>
-           ))}
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="relative hidden md:block">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={16} />
-            <input placeholder="Search SKU..." className="pl-11 pr-4 py-2.5 bg-slate-100 rounded-full border-none text-[10px] font-black uppercase w-48 focus:w-64 transition-all outline-none" />
-          </div>
-          {user ? (
-            <button onClick={() => setView('dashboard')} className="w-10 h-10 bg-slate-900 rounded-2xl flex items-center justify-center text-white font-black shadow-lg hover:scale-105 transition-transform">{user.name[0]}</button>
-          ) : (
-            <button onClick={() => setView('login')} className="bg-blue-600 text-white px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest hover:shadow-xl transition-all">Sign In</button>
-          )}
-          <div onClick={() => setView('cart')} className="relative cursor-pointer w-10 h-10 flex items-center justify-center bg-slate-50 rounded-2xl hover:bg-blue-50">
-            <ShoppingBag size={20} className="text-slate-600" />
-            {cart.length > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-black border-4 border-white animate-bounce">{cart.length}</span>}
-          </div>
-        </div>
-      </div>
-    </nav>
-  );
-
-  return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-      
-      {toast && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] bg-slate-900 text-white px-8 py-4 rounded-3xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom-5">
-           <Activity size={20} className="text-yellow-400 animate-pulse"/>
-           <span className="text-xs font-black uppercase tracking-widest">{toast}</span>
-        </div>
-      )}
-
-      {renderNav()}
-
-      <main className="min-h-screen">
-        {/* HOME VIEW */}
-        {view === 'home' && (
-          <div className="animate-in fade-in duration-1000">
-            <section className="bg-white border-b-8 border-yellow-50 py-24 relative overflow-hidden">
-               <div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 items-center gap-16 relative z-10">
-                 <div className="space-y-8 text-center lg:text-left">
-                   <Badge color="orange">Architecture v1.0 Foundation</Badge>
-                   <h1 className="text-7xl lg:text-9xl font-black leading-[0.85] tracking-tighter text-slate-900">Built for<br/><span className="text-blue-600">Resilience.</span></h1>
-                   <p className="text-xl text-slate-400 max-w-xl font-bold leading-relaxed uppercase tracking-tight">Enterprise e-commerce engine designed for zero-legacy compliance. AI-native. Child-Safe. High-Performance.</p>
-                   <div className="flex gap-4 justify-center lg:justify-start pt-6">
-                     <button onClick={() => setView('shop')} className="px-10 py-5 bg-blue-600 text-white font-black rounded-3xl shadow-2xl hover:scale-105 active:scale-95 transition-all text-lg flex items-center gap-3 shadow-blue-200">Deploy Catalog <ArrowRight size={20}/></button>
-                     <button className="px-10 py-5 bg-white border-4 border-slate-100 text-slate-900 font-black rounded-3xl flex items-center gap-2 transition-all hover:bg-slate-50">Docs <FileSearch size={18}/></button>
-                   </div>
-                 </div>
-                 <div className="relative">
-                   <div className="absolute inset-0 bg-blue-600 rounded-[5rem] rotate-6 scale-95 blur-3xl opacity-5" />
-                   <img src="https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&q=80&w=800" className="relative rounded-[4rem] shadow-2xl border-8 border-white" alt="Robotics" />
-                 </div>
-               </div>
-            </section>
-
-            <section className="max-w-7xl mx-auto px-4 py-24">
-               <SectionHeader title="High-Value SKUs" subtitle="Tier-1 Distribution Catalog" />
-               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                  {products.slice(0, 8).map(p => (
-                    <div key={p.id} onClick={() => { setSelectedProduct(p); setView('product'); window.scrollTo(0,0); }} className="bg-white p-6 rounded-[2.5rem] border-2 border-slate-50 cursor-pointer group hover:shadow-2xl transition-all">
-                      <div className="aspect-square bg-slate-50 rounded-[2rem] overflow-hidden mb-5 relative">
-                        <img src={p.image} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt={p.name} />
-                        <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-black border border-slate-100 flex items-center gap-1"><Brain size={12} className="text-blue-600"/> {p.skill}</div>
-                      </div>
-                      <h4 className="font-black text-slate-900 text-sm truncate">{p.name}</h4>
-                      <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest mt-1">{p.brand} | {p.safetyCert}</p>
-                      <div className="flex items-center justify-between pt-4 border-t mt-4">
-                         <span className="text-xl font-black text-blue-600">{formatINR(p.price)}</span>
-                         <button onClick={(e) => { e.stopPropagation(); addToCart(p); }} className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center hover:bg-blue-600 shadow-lg transition-all"><Plus size={20}/></button>
-                      </div>
-                    </div>
-                  ))}
-               </div>
-            </section>
-          </div>
-        )}
-
-        {/* SHOP VIEW */}
-        {view === 'shop' && (
-          <div className="max-w-7xl mx-auto px-4 py-16 animate-in fade-in">
-             <div className="flex flex-col lg:flex-row gap-12">
-                <aside className="w-full lg:w-72 space-y-8">
-                   <div className="bg-white p-8 rounded-[3rem] border-2 border-slate-50 sticky top-24 shadow-sm">
-                      <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">Engine Filters</h4>
-                      <div className="space-y-6">
-                        <div>
-                          <p className="text-[10px] font-black text-slate-900 uppercase mb-3">Skill Engine</p>
-                          <div className="space-y-1">
-                             {["All", ...CATEGORIES].map(c => (
-                               <button key={c} onClick={() => setFilters({...filters, category: c})} className={`w-full text-left px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${filters.category === c ? 'bg-yellow-100 text-yellow-700' : 'text-slate-400 hover:bg-slate-50'}`}>{c}</button>
-                             ))}
-                          </div>
+            // Simple "Rock-Solid" render to verify it's working
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Navigation */}
+                    <nav className="bg-white shadow-sm p-4 flex justify-between items-center sticky top-0 z-50">
+                        <h1 className="text-2xl font-black text-blue-600 cursor-pointer" onClick={() => setView('home')}>🧸 eToys</h1>
+                        <div className="flex gap-4">
+                            <button onClick={() => setView('shop')} className="hover:text-blue-600 font-medium">Shop</button>
+                            <button onClick={() => setView('cart')} className="relative">
+                                🛒 <span className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full text-[10px] px-1">{cart.length}</span>
+                            </button>
+                            {user ? (
+                                <button onClick={() => setView('profile')} className="font-bold text-blue-600 underline">Hi, {user.name}</button>
+                            ) : (
+                                <button onClick={() => setView('login')} className="bg-blue-600 text-white px-4 py-1 rounded-full">Login</button>
+                            )}
                         </div>
-                      </div>
-                   </div>
-                </aside>
-                <div className="flex-1 space-y-12">
-                   <div className="flex items-center justify-between"><h1 className="text-4xl font-black">{filters.category} <span className="text-slate-300">SKUs</span></h1><Badge color="slate">{filteredItems.length} Active</Badge></div>
-                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                      {filteredItems.slice(0, 24).map(p => (
-                        <div key={p.id} onClick={() => { setSelectedProduct(p); setView('product'); window.scrollTo(0,0); }} className="bg-white p-5 rounded-[2.5rem] border-2 border-slate-50 cursor-pointer group hover:shadow-2xl transition-all">
-                           <div className="aspect-square bg-slate-50 rounded-[2rem] overflow-hidden mb-5"><img src={p.image} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt={p.name} /></div>
-                           <h4 className="font-black text-slate-800 text-sm truncate">{p.name}</h4>
-                           <div className="flex items-center justify-between pt-4 mt-4 border-t"><span className="text-lg font-black text-blue-600">{formatINR(p.price)}</span><button onClick={(e) => { e.stopPropagation(); addToCart(p); }} className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center hover:bg-blue-600"><Plus size={18}/></button></div>
-                        </div>
-                      ))}
-                   </div>
+                    </nav>
+
+                    {/* Content */}
+                    <main className="flex-grow p-6">
+                        {view === 'home' && (
+                            <div className="text-center py-20">
+                                <h2 className="text-5xl font-extrabold mb-4">India's Safest Toy Store</h2>
+                                <p className="text-slate-500 mb-8">BIS Certified • Learning Focused • 350+ Toys</p>
+                                <button onClick={() => setView('shop')} className="bg-yellow-400 hover:bg-yellow-500 text-black font-bold py-4 px-10 rounded-2xl shadow-xl transition-all">START EXPLORING</button>
+                                
+                                <div className="mt-20 overflow-hidden relative h-10 border-b border-slate-200">
+                                    <div className="animate-train whitespace-nowrap text-2xl">🚂 🚃 🚃 🚃 🚃</div>
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'shop' && (
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                {[1,2,3,4,5,6,7,8].map(id => (
+                                    <div key={id} className="bg-white p-4 rounded-[2rem] shadow-sm border border-slate-100">
+                                        <div className="bg-slate-100 h-40 rounded-2xl mb-4 flex items-center justify-center text-4xl">🎁</div>
+                                        <h3 className="font-bold">Toy Master {id}</h3>
+                                        <p className="text-blue-600 font-black">₹999</p>
+                                        <button 
+                                            onClick={() => setCart([...cart, id])}
+                                            className="w-full mt-2 bg-slate-900 text-white rounded-xl py-2 text-sm"
+                                        >
+                                            Add to Box
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {view === 'login' && (
+                            <div className="max-w-md mx-auto bg-white p-8 rounded-[3rem] shadow-2xl">
+                                <h2 className="text-2xl font-black mb-6">Parent Login</h2>
+                                <input id="name" type="text" placeholder="Your Name" className="w-full border p-3 rounded-xl mb-4" />
+                                <button 
+                                    onClick={() => {
+                                        const name = document.getElementById('name').value || 'Guest';
+                                        setUser({name}); 
+                                        setView('home');
+                                    }}
+                                    className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold"
+                                >
+                                    Enter Store
+                                </button>
+                            </div>
+                        )}
+                    </main>
+
+                    <footer className="bg-slate-900 text-white p-10 text-center">
+                        <p>© 2026 eToys India Enterprise. All Rights Reserved.</p>
+                        <Badge variant="success">BIS CERTIFIED</Badge>
+                    </footer>
                 </div>
-             </div>
-          </div>
-        )}
+            );
+        }
 
-        {/* PRODUCT DETAIL VIEW */}
-        {view === 'product' && selectedProduct && (
-          <div className="max-w-7xl mx-auto px-4 py-16 animate-in zoom-in-95">
-             <button onClick={() => setView('shop')} className="flex items-center gap-2 text-slate-400 hover:text-blue-600 mb-12 font-black uppercase text-xs transition-colors"><ChevronLeft size={20}/> Back to Catalog</button>
-             <div className="grid lg:grid-cols-2 gap-20 items-start">
-                <div className="space-y-6">
-                   <div className="aspect-square bg-white rounded-[4rem] overflow-hidden border-4 border-yellow-50 shadow-2xl relative group">
-                      <img src={selectedProduct.image} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt={selectedProduct.name} />
-                      {selectedProduct.discount > 0 && <div className="absolute top-8 left-8 bg-red-500 text-white px-4 py-1 rounded-full font-black text-sm uppercase shadow-lg">Elite Deal -{selectedProduct.discount}%</div>}
-                   </div>
-                </div>
-                <div className="space-y-8">
-                   <div className="space-y-4">
-                      <div className="flex gap-2"><Badge color="blue">{selectedProduct.ageGroup}Y Development</Badge><Badge color="green">Secure Chain</Badge></div>
-                      <h1 className="text-5xl lg:text-7xl font-black text-slate-900 leading-tight">{selectedProduct.name}</h1>
-                      <div className="flex items-center gap-6"><div className="flex items-center gap-1 text-yellow-500"><Star size={24} fill="currentColor"/> <span className="font-black text-xl">{selectedProduct.rating}</span></div><span className="text-slate-400 font-bold border-l-2 pl-6">Serial: {selectedProduct.sku}</span></div>
-                   </div>
-
-                   <div className="grid grid-cols-2 gap-4">
-                      <div className="p-6 bg-blue-50 rounded-[2rem] border-2 border-blue-100 flex items-center gap-4"><div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-600 shadow-sm"><Dna size={24}/></div><div><p className="text-[10px] font-black text-blue-400 uppercase">Skill Path</p><p className="font-black text-sm text-blue-900">{selectedProduct.skill}</p></div></div>
-                      <div className="p-6 bg-slate-900 rounded-[2rem] border-2 border-slate-800 flex items-center gap-4"><div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-white shadow-sm"><ShieldCheck size={24}/></div><div><p className="text-[10px] font-black text-slate-400 uppercase">Safety Protocol</p><p className="font-black text-[10px] text-white">ISO/BIS IS-9873</p></div></div>
-                   </div>
-
-                   <div className="bg-slate-50 p-8 rounded-[3rem] border-2 border-dashed border-slate-200">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Member Unit Price</p>
-                      <div className="flex items-end gap-6"><span className="text-5xl font-black text-blue-600">{formatINR(selectedProduct.price * (1-(selectedProduct.discount || 0)/100))}</span><span className="text-xl text-slate-300 line-through font-bold mb-1">{formatINR(selectedProduct.price)}</span></div>
-                   </div>
-
-                   <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t">
-                      <button onClick={() => addToCart(selectedProduct)} className="flex-1 py-6 bg-slate-100 text-slate-900 font-black rounded-3xl hover:bg-slate-200 flex items-center justify-center gap-3 transition-all"><ShoppingBag size={22}/> ADD TO BOX</button>
-                      <button onClick={() => { addToCart(selectedProduct); setView(user ? 'checkout' : 'login'); window.scrollTo(0,0); }} className="flex-1 py-6 bg-blue-600 text-white font-black rounded-3xl shadow-xl hover:bg-blue-700 flex items-center justify-center gap-3 transition-all">DIRECT CHECKOUT <ArrowRight size={22}/></button>
-                   </div>
-                </div>
-             </div>
-          </div>
-        )}
-
-        {/* AUTH VIEWS */}
-        {view === 'login' && (
-           <div className="max-w-md mx-auto py-24 px-4">
-              <div className="bg-white rounded-[4rem] border-4 border-yellow-100 p-12 shadow-2xl text-center relative">
-                 <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-20 h-20 bg-blue-600 text-white rounded-3xl flex items-center justify-center shadow-xl rotate-6"><Lock size={32}/></div>
-                 <h2 className="text-3xl font-black mb-2 mt-4">Security Hub</h2>
-                 <p className="text-slate-400 font-bold mb-10 text-[10px] uppercase tracking-[0.2em]">Identity Authentication</p>
-                 
-                 <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
-                    <div><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Enterprise Email</label><input name="email" type="email" required className="w-full p-5 bg-slate-50 rounded-2xl border-none font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100 mt-1" /></div>
-                    <div><label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Password</label><input name="password" type="password" required className="w-full p-5 bg-slate-50 rounded-2xl border-none font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100 mt-1" /></div>
-                    <button type="button" onClick={() => setView('recovery')} className="text-[10px] font-black text-blue-600 hover:underline text-right w-full block uppercase tracking-widest transition-all">Forgot Password?</button>
-                    <button type="submit" className="w-full py-5 bg-blue-600 text-white font-black rounded-3xl shadow-xl hover:bg-blue-700 transition-all uppercase tracking-[0.2em] text-xs">Execute Log In</button>
-                 </form>
-              </div>
-           </div>
-        )}
-
-        {view === 'recovery' && <div className="max-w-md mx-auto py-24 px-4"><IdentityRecovery onBack={() => setView('login')} showToast={showToast} /></div>}
-
-        {/* CART VIEW */}
-        {view === 'cart' && (
-          <div className="max-w-4xl mx-auto px-4 py-16 animate-in fade-in">
-             <SectionHeader title="Your Procurement Basket" subtitle={`${cart.length} unique SKUs ready for allocation`} />
-             {cart.length === 0 ? (
-               <div className="bg-white rounded-[4rem] border-4 border-dashed border-slate-100 py-32 text-center shadow-sm">
-                  <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-8 text-slate-200 animate-pulse"><ShoppingBag size={48}/></div>
-                  <h2 className="text-2xl font-black text-slate-800 mb-2">Basket Empty</h2>
-                  <button onClick={() => setView('shop')} className="px-12 py-5 bg-blue-600 text-white font-black rounded-3xl mt-6">Start Catalog Load</button>
-               </div>
-             ) : (
-               <div className="grid lg:grid-cols-3 gap-12">
-                  <div className="lg:col-span-2 space-y-6">
-                     {cart.map(item => (
-                       <div key={item.id} className="bg-white p-6 rounded-[3rem] border-2 border-slate-50 flex gap-8 items-center group shadow-sm hover:shadow-xl transition-all">
-                          <img src={item.image} className="w-28 h-28 rounded-3xl object-cover shadow-sm" alt={item.name} />
-                          <div className="flex-1">
-                             <h4 className="font-black text-lg text-slate-800">{item.name}</h4>
-                             <p className="text-blue-600 font-black text-xl mb-4">{formatINR(item.price * (1-(item.discount || 0)/100))}</p>
-                             <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-5 bg-slate-50 px-4 py-2 rounded-2xl border"><button onClick={() => updateCartQty(item.id, -1)}><Minus size={16}/></button><span className="text-sm font-black w-4 text-center">{item.qty}</span><button onClick={() => updateCartQty(item.id, 1)}><Plus size={16}/></button></div>
-                                <button onClick={() => removeFromCart(item.id)} className="text-slate-300 hover:text-red-500 transition-colors transition-all"><Trash2 size={22}/></button>
-                             </div>
-                          </div>
-                       </div>
-                     ))}
-                  </div>
-                  <aside className="space-y-6">
-                     <div className="bg-slate-900 text-white p-10 rounded-[3.5rem] sticky top-24 shadow-2xl">
-                        <h3 className="text-2xl font-black mb-8 border-b border-white/10 pb-4 text-blue-400">Invoice</h3>
-                        <div className="space-y-4 text-sm mb-8 text-slate-400 font-bold">
-                           <div className="flex justify-between"><span>Base MRP</span><span className="text-white">{formatINR(cartMetrics.sub)}</span></div>
-                           <div className="flex justify-between"><span>GST Compliance (18%)</span><span className="text-white">{formatINR(cartMetrics.gst)}</span></div>
-                        </div>
-                        <div className="flex justify-between text-3xl font-black mb-10"><span>Final Total</span><span className="text-blue-400">{formatINR(cartMetrics.total)}</span></div>
-                        <button onClick={() => setView(user ? 'checkout' : 'login')} className="w-full py-6 bg-blue-600 text-white font-black rounded-3xl shadow-xl hover:scale-[1.02] transition-all uppercase tracking-widest text-sm">Commit To Order</button>
-                     </div>
-                  </aside>
-               </div>
-             )}
-          </div>
-        )}
-
-        {/* CHECKOUT VIEW */}
-        {view === 'checkout' && (
-          <div className="max-w-6xl mx-auto px-4 py-16 animate-in slide-in-from-bottom-5">
-             <div className="grid md:grid-cols-2 gap-16">
-                <div className="space-y-10">
-                   <h1 className="text-5xl font-black text-slate-900 tracking-tighter">Settlement</h1>
-                   <div className="bg-white p-10 rounded-[3.5rem] border-2 border-yellow-50 space-y-10 shadow-sm">
-                      <div className="flex items-center gap-6 p-6 bg-slate-50 rounded-[2.5rem] border-2 border-slate-100"><div className="w-16 h-16 bg-blue-600 rounded-[1.5rem] flex items-center justify-center text-white font-black text-2xl shadow-lg">{user?.name ? user.name[0] : 'U'}</div><div className="flex-1 leading-tight"><p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-1">Authenticated</p><p className="text-xl font-black text-slate-900">{user?.name}</p><p className="text-xs font-bold text-slate-400">{user?.email}</p></div></div>
-                      <div className="space-y-6"><h4 className="font-black flex items-center gap-2 text-slate-800 uppercase text-xs tracking-widest"><MapPin size={18} className="text-blue-600"/> Logistics Terminal</h4><div className="grid grid-cols-2 gap-4"><input required name="address" className="col-span-2 p-5 bg-slate-50 border-none rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100" placeholder="Terminal Address" /><input required name="pin" className="p-5 bg-slate-50 border-none rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100" placeholder="Pin Node" /><input required name="city" className="p-5 bg-slate-50 border-none rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-100" placeholder="City Node" /></div></div>
-                      <div className="space-y-6"><h4 className="font-black flex items-center gap-2 text-slate-800 uppercase text-xs tracking-widest"><Smartphone size={18} className="text-blue-600"/> Payment Protocol</h4><div className="p-6 border-4 border-blue-600 bg-blue-50 rounded-[2.5rem] flex items-center justify-between shadow-xl shadow-blue-50 cursor-pointer animate-pulse"><div className="flex items-center gap-4 font-black"><span>Secure UPI Intent</span></div><CheckCircle size={24} className="text-blue-600" /></div></div>
-                   </div>
-                </div>
-                <div className="space-y-8">
-                   <div className="bg-white p-12 rounded-[4rem] border-4 border-slate-50 sticky top-24 shadow-sm">
-                      <h3 className="text-2xl font-black mb-8 border-b pb-6 text-slate-800">Bill Summary</h3>
-                      <div className="space-y-4 text-sm mb-10">{cart.map(item => (<div key={item.id} className="flex justify-between items-center font-bold text-slate-500"><span className="truncate pr-4">{item.qty}x {item.name}</span><span className="whitespace-nowrap">{formatINR(item.price * (1-(item.discount || 0)/100) * item.qty)}</span></div>))}<div className="pt-6 border-t border-dashed flex justify-between text-slate-400 font-bold uppercase tracking-tighter text-[9px]"><span>GST Compliance Engine (18%)</span><span>{formatINR(cartMetrics.gst)}</span></div></div>
-                      <div className="flex justify-between text-4xl font-black mb-12"><span>Commit</span><span className="text-blue-600">{formatINR(cartMetrics.total)}</span></div>
-                      <button onClick={() => { const oId = Math.floor(100000 + Math.random() * 900000); const newOrder = { id: oId, total: cartMetrics.total, status: ORDER_STATES.CONFIRMED, statusStep: 1, items: [...cart], date: new Date().toLocaleDateString() }; setOrders([newOrder, ...orders]); setCart([]); setView('dashboard'); showToast(`Transaction ID: #ET-${oId}`); }} className="w-full py-6 bg-blue-600 text-white font-black rounded-3xl shadow-xl hover:bg-blue-700 text-xs uppercase tracking-[0.3em] transition-all">Authorize Payment</button>
-                   </div>
-                </div>
-             </div>
-          </div>
-        )}
-
-        {/* DASHBOARD VIEW */}
-        {view === 'dashboard' && (
-          <div className="max-w-6xl mx-auto px-4 py-24 animate-in fade-in">
-             <div className="flex flex-col lg:flex-row gap-16">
-                <aside className="w-full lg:w-80 space-y-8">
-                   <div className="bg-white p-10 rounded-[4rem] border shadow-2xl text-center relative overflow-hidden">
-                      <div className="absolute top-0 left-0 w-full h-2 bg-blue-600" />
-                      <div className="w-28 h-28 bg-blue-50 text-blue-600 rounded-[2.5rem] flex items-center justify-center text-5xl font-black mx-auto mb-6 shadow-sm border-2 border-blue-100">{user?.name ? user.name[0] : 'U'}</div>
-                      <h3 className="font-black text-2xl mb-1 tracking-tighter">{user?.name}</h3>
-                      <div className="flex items-center justify-center gap-2 mt-4"><Badge color="blue">{user?.tier}</Badge></div>
-                   </div>
-                   <div className="bg-white p-6 rounded-[2.5rem] border shadow-sm space-y-1">
-                      <div className="p-4 flex items-center justify-between border-b mb-4">
-                        <span className="text-[10px] font-black uppercase text-slate-400">Child Sandbox</span>
-                        <button onClick={() => setIsChildMode(!isChildMode)} className={`w-10 h-5 rounded-full transition-all relative ${isChildMode ? 'bg-green-500' : 'bg-slate-200'}`}><div className={`w-3 h-3 bg-white rounded-full absolute top-1 transition-all ${isChildMode ? 'left-6' : 'left-1'}`} /></button>
-                      </div>
-                      <button className="w-full p-5 text-left font-black text-[10px] uppercase tracking-widest bg-blue-50 text-blue-600 rounded-2xl flex items-center gap-4 transition-all hover:bg-blue-100"><History size={16}/> Pipeline</button>
-                      <button onClick={() => { setUser(null); localStorage.removeItem('ent_user'); setView('home'); showToast("Session Terminated"); }} className="w-full p-5 text-left font-black text-[10px] uppercase tracking-widest text-red-500 rounded-2xl flex items-center gap-4 hover:bg-red-50 transition-all mt-6 border-t pt-8"><LogOut size={16}/> Sign Out</button>
-                   </div>
-                </aside>
-                <div className="flex-1 space-y-12">
-                   <div className="bg-white p-12 rounded-[4rem] border shadow-sm space-y-12">
-                      <SectionHeader title="Logistics Audit" subtitle="Real-time Node Tracking" />
-                      {orders.length === 0 ? <div className="py-24 text-center border-4 border-dashed rounded-[3rem] border-slate-50 text-slate-200 font-black uppercase tracking-widest">No Active Units</div> : (
-                        <div className="space-y-16">
-                           {orders.map(o => (
-                              <div key={o.id} className="space-y-10 animate-in slide-in-from-top-4">
-                                 <div className="flex items-center justify-between flex-wrap gap-8">
-                                    <div><p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Consignment Hash</p><p className="font-black text-2xl text-slate-900 uppercase">#PRO-{o.id}</p></div>
-                                    <div className="bg-green-50 text-green-600 p-6 rounded-[2rem] border border-green-100 flex items-center gap-4"><div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center"><Clock size={20}/></div><div><p className="text-[9px] font-black uppercase tracking-widest">ETA Node</p><p className="font-black text-sm">Under 48h</p></div></div>
-                                 </div>
-                                 <div className="relative flex justify-between items-center px-10">
-                                    <div className="absolute h-1.5 bg-slate-100 left-10 right-10 top-1/2 -translate-y-1/2 z-0 rounded-full" />
-                                    {['Committed', 'Dispatch', 'Transit', 'Final'].map((s, i) => (
-                                      <div key={i} className="relative z-10 flex flex-col items-center gap-4">
-                                         <div className={`w-12 h-12 rounded-full border-4 flex items-center justify-center transition-all ${i === 0 ? 'bg-blue-600 border-white text-white shadow-xl' : 'bg-white border-slate-50 text-slate-300'}`}><Package size={18}/></div>
-                                         <span className={`text-[9px] font-black uppercase tracking-widest ${i === 0 ? 'text-slate-900' : 'text-slate-300'}`}>{s}</span>
-                                      </div>
-                                    ))}
-                                 </div>
-                                 <div className="p-8 bg-slate-50 rounded-[2.5rem] border border-dashed flex justify-between items-center">
-                                    <div className="flex items-center gap-6"><div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-600 shadow-sm border"><MapPinned size={20}/></div><div><p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Terminal</p><p className="font-black text-slate-800 text-sm">Sorting Node: Bengaluru 04</p></div></div>
-                                    <button onClick={() => { if(window.confirm("Verify Cancellation?")) { const up = orders.filter(x => x.id !== o.id); setOrders(up); showToast("Consignment Revoked."); } }} className="px-6 py-3 bg-white border-2 border-red-100 text-red-500 font-black rounded-2xl text-[10px] uppercase hover:bg-red-50 transition-all transition-all">Revoke</button>
-                                 </div>
-                              </div>
-                           ))}
-                        </div>
-                      )}
-                   </div>
-                </div>
-             </div>
-          </div>
-        )}
-      </main>
-
-      <footer className="bg-white border-t-8 border-yellow-50 py-24 mt-24">
-        <div className="max-w-7xl mx-auto px-4 text-center">
-           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.5em]">© 2024 eToys Enterprise Solutions Ltd.</p>
-        </div>
-      </footer>
-    </div>
-  );
-}
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<EToysApp />);
+    </script>
+</body>
+</html>
